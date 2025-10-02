@@ -22,6 +22,14 @@ class _AddLugarScreenState extends State<AddLugarScreen> {
   String? _imagenBase64;
   bool _saving = false;
 
+  @override
+  void dispose() {
+    _nombreController.dispose();
+    _ciudadController.dispose();
+    _descripcionController.dispose();
+    super.dispose();
+  }
+
   Future<void> _seleccionarImagen() async {
     final result = await FilePicker.platform.pickFiles(
       type: FileType.image,
@@ -47,18 +55,36 @@ class _AddLugarScreenState extends State<AddLugarScreen> {
       imagen: _imagenBase64 ?? "", // se guarda en Base64
     );
 
-    await dbHelper.insertarLugar(nuevoLugar);
+    // [CORRECCIÓN] Usando el método correcto 'insertarLugar' de tu DbHelper
+    await dbHelper.insertarLugar(nuevoLugar); 
 
     setState(() => _saving = false);
     if (mounted) Navigator.pop(context, true);
   }
 
-  InputDecoration _fieldDecoration({required String label, IconData? icon}) {
+  // Ahora acepta el color de fondo del tema como argumento
+  InputDecoration _fieldDecoration({
+    required String label, 
+    IconData? icon, 
+    required Color baseThemeColor
+  }) {
+    // Usamos el color de fondo del tema, pero lo aclaramos un poco 
+    // para darle un ligero relieve al campo de texto.
+    Color fillColor;
+
+    // Si el color del tema es muy claro (como los que definiste), 
+    // usamos un blanco más puro con opacidad. Si no, usamos un gris claro.
+    if (baseThemeColor.computeLuminance() > 0.5) {
+      fillColor = Colors.white.withOpacity(0.9);
+    } else {
+      fillColor = Colors.grey.shade200;
+    }
+
     return InputDecoration(
       labelText: label,
       prefixIcon: icon != null ? Icon(icon) : null,
       filled: true,
-      fillColor: Colors.grey.shade50,
+      fillColor: fillColor, // APLICA EL COLOR DINÁMICO
       contentPadding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
     );
@@ -89,19 +115,15 @@ class _AddLugarScreenState extends State<AddLugarScreen> {
     );
   }
 
-  @override
-  void dispose() {
-    _nombreController.dispose();
-    _ciudadController.dispose();
-    _descripcionController.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isWide = MediaQuery.of(context).size.width > 720;
     final maxCardWidth = isWide ? 700.0 : 520.0;
+    
+    // OBTENEMOS EL COLOR DE FONDO DEL TEMA ACTUAL
+    final Color scaffoldThemeColor = theme.scaffoldBackgroundColor;
 
     return Scaffold(
       appBar: AppBar(
@@ -153,21 +175,24 @@ class _AddLugarScreenState extends State<AddLugarScreen> {
                         // Campos
                         TextFormField(
                           controller: _nombreController,
-                          decoration: _fieldDecoration(label: "Nombre", icon: Icons.label),
+                          // PASAMOS EL COLOR DEL TEMA
+                          decoration: _fieldDecoration(label: "Nombre", icon: Icons.label, baseThemeColor: scaffoldThemeColor),
                           validator: (value) => (value == null || value.trim().isEmpty) ? "Ingrese un nombre" : null,
                           textInputAction: TextInputAction.next,
                         ),
                         const SizedBox(height: 12),
                         TextFormField(
                           controller: _ciudadController,
-                          decoration: _fieldDecoration(label: "Ciudad", icon: Icons.location_city),
+                          // PASAMOS EL COLOR DEL TEMA
+                          decoration: _fieldDecoration(label: "Ciudad", icon: Icons.location_city, baseThemeColor: scaffoldThemeColor),
                           validator: (value) => (value == null || value.trim().isEmpty) ? "Ingrese la ciudad" : null,
                           textInputAction: TextInputAction.next,
                         ),
                         const SizedBox(height: 12),
                         TextFormField(
                           controller: _descripcionController,
-                          decoration: _fieldDecoration(label: "Descripción", icon: Icons.note),
+                          // PASAMOS EL COLOR DEL TEMA
+                          decoration: _fieldDecoration(label: "Descripción", icon: Icons.note, baseThemeColor: scaffoldThemeColor),
                           maxLines: 4,
                           validator: (value) => (value == null || value.trim().isEmpty) ? "Ingrese la descripción" : null,
                           textInputAction: TextInputAction.newline,
